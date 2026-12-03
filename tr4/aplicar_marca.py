@@ -37,6 +37,19 @@ ANDROID_ID = "com.tr4srl.soporte"
 variante = sys.argv[1] if len(sys.argv) > 1 else "soporte"
 if variante not in NOMBRES:
     raise SystemExit(f"Variante desconocida: {variante}")
+AVISO_ANDROID = {
+    "es": {
+        "scam_title": "Solo para soporte de TR4",
+        "scam_text1": "Inicie el servicio solo si usted pidió ayuda a TR4 y está hablando con alguien de TR4 que conoce. Mientras esté activo, el técnico puede ver y controlar este teléfono.",
+        "scam_text2": "Si alguien le llama sin que usted lo haya pedido, no continúe: cuelgue y verifique en soporte.tr4srl.com. TR4 nunca le pedirá contraseñas ni datos bancarios.",
+    },
+    "en": {
+        "scam_title": "For TR4 support only",
+        "scam_text1": "Start the service only if you asked TR4 for help and you are talking to someone from TR4 you know. While it is on, the technician can see and control this phone.",
+        "scam_text2": "If someone calls you without you asking, do not continue: hang up and check at soporte.tr4srl.com. TR4 will never ask for passwords or bank details.",
+    },
+}
+
 NOMBRE, DESCRIPCION = NOMBRES[variante], DESCRIPCIONES[variante]
 if not re.fullmatch(r"[A-Za-z0-9-]+", NOMBRE):
     raise SystemExit(f"Nombre de app no válido: {NOMBRE}")
@@ -171,6 +184,14 @@ if variante == "android":
             raise SystemExit(f"No existe {destino} en el código de RustDesk")
         shutil.copyfile(origen, destino)
         print(f"copiado android/{origen.relative_to(res / 'android').as_posix()}")
+    # Aviso que aparece al iniciar el servicio: el de RustDesk habla de estafas en general;
+    # este explica cuándo es seguro aceptar soporte de TR4 (español e inglés, según el teléfono).
+    for idioma, textos in AVISO_ANDROID.items():
+        for clave, valor in textos.items():
+            parchear(f"src/lang/{idioma}.rs",
+                     rf'\("{clave}", "[^"]*"\)',
+                     f'("{clave}", "{valor}")',
+                     f"aviso de inicio TR4 ({clave})")
     if os.environ.get("GITHUB_ENV"):
         with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
             env.write(f"TR4_ANDROID_ID={ANDROID_ID}\n")
