@@ -91,6 +91,18 @@
   .nota p { margin: 4px 0; }
   .icono-linea { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
   .icono-linea svg { width: 22px; height: 22px; }
+  /* En un teléfono Android se muestra primero lo de Android (clase puesta por el script de <head>) */
+  .solo-android { display: none; }
+  :root.android .solo-android { display: revert; }
+  :root.android .solo-pc { display: none; }
+  .otro { margin-top: 16px; font-size: 15px; }
+  .otro a { color: var(--acento); font-weight: 600; }
+  .boton.secundario {
+    font-size: 18px; padding: 12px 26px; background: var(--tarjeta); color: var(--acento);
+    border: 2px solid var(--verde); box-shadow: none;
+  }
+  .boton.secundario:hover { background: var(--verde-claro); }
+  .descarga-android { text-align: center; margin: 0 0 20px; }
   footer { text-align: center; color: #fff; background: var(--verde); font-size: 13px; padding: 14px 24px; }
   footer .creditos { display: block; margin-top: 4px; font-size: 11.5px; opacity: .85; }
   footer a { color: #fff; }
@@ -108,6 +120,7 @@
     var t = localStorage.getItem('tema');
     if (t === 'claro' || t === 'oscuro') document.documentElement.setAttribute('data-tema', t);
   } catch (e) {}
+  if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add('android');
 </script>
 </head>
 <body>
@@ -181,15 +194,26 @@
     <svg class="icono-app" role="img" aria-label="Icono de TR4-Asistencia remota"><use href="#icono-app"/></svg>
     <h1>TR4 · Asistencia remota</h1>
     <p>Descargue el programa para que nuestros ingenieros puedan ver su pantalla y ayudarle.</p>
-    <a class="boton" href="{{ARCHIVO}}" download>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg>
-      Descargar TR4-Asistencia remota
-    </a>
-    <div class="detalle">Para Windows 10 y 11 · versión {{VERSION}} · {{TAMANO}} MB</div>
+    <div class="solo-pc">
+      <a class="boton" href="{{ARCHIVO}}" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg>
+        Descargar TR4-Asistencia remota
+      </a>
+      <div class="detalle">Para Windows 10 y 11 · versión {{VERSION}} · {{TAMANO}} MB</div>
+      <div class="otro">¿Necesita ayuda en un teléfono o tableta Android? <a href="#android">Vea aquí</a></div>
+    </div>
+    <div class="solo-android">
+      <a class="boton" href="{{APK}}" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg>
+        Descargar para Android
+      </a>
+      <div class="detalle">App TR4 Soporte · Android 64 bits · versión {{VERSION_APK}} · {{TAMANO_APK}} MB</div>
+      <div class="otro"><a href="#android">Vea los pasos más abajo</a></div>
+    </div>
   </section>
 
-  <h2>Cómo usarlo</h2>
-  <ol class="pasos">
+  <h2 class="solo-pc">Cómo usarlo en Windows</h2>
+  <ol class="pasos solo-pc">
     <li>
       <h3>Descargue el programa</h3>
       <p>Presione el botón verde <b>Descargar TR4-Asistencia remota</b>.</p>
@@ -219,15 +243,58 @@
     </li>
   </ol>
 
-  <div class="nota">
+  <div class="nota solo-pc">
     <p><strong>La próxima vez</strong> no necesita descargar nada: si el ingeniero lo instaló, abra el icono
       <span class="icono-linea"><svg aria-hidden="true"><use href="#icono-app"/></svg><b>TR4-Asistencia remota</b></span> de su escritorio.</p>
     <p>Nadie puede conectarse a su equipo sin el ID y la contraseña que usted nos da.</p>
   </div>
+
+  <h2 id="android">En un teléfono o tableta Android</h2>
+  <div class="descarga-android solo-pc">
+    <a class="boton secundario" href="{{APK}}" download>Descargar para Android ({{TAMANO_APK}} MB)</a>
+  </div>
+  <ol class="pasos">
+    <li>
+      <h3>Descargue la app</h3>
+      <p>Desde el teléfono, entre a <b>soporte.tr4srl.com</b> y presione <b>Descargar para Android</b>.</p>
+      <p>Si Chrome avisa que el archivo puede ser dañino, toque <span class="tecla">Descargar de todas formas</span>.</p>
+    </li>
+    <li>
+      <h3>Instálela</h3>
+      <p>Abra el archivo descargado (en el aviso de descarga o en <b>Archivos</b><span class="flecha">→</span><b>Descargas</b>).
+         Se llama <b>{{APK}}</b>.</p>
+      <p>Si Android pide permiso para instalar apps de este origen, toque <span class="tecla">Configuración</span>,
+         active <span class="tecla">Permitir de esta fuente</span> y vuelva atrás.</p>
+      <p>Si <b>Google Play Protect</b> la bloquea (es porque la app no está en Play Store), toque
+         <span class="tecla">Más detalles</span><span class="flecha">→</span><span class="tecla">Instalar de todas formas</span>.</p>
+    </li>
+    <li>
+      <h3>Comparta la pantalla</h3>
+      <p>Abra <b>TR4 Soporte</b>, entre en <span class="tecla">Compartir pantalla</span> y toque
+         <span class="tecla">Iniciar Servicio</span>. Lea el aviso de TR4 y toque <span class="tecla">Aceptar</span>.</p>
+      <p>Android preguntará si permite grabar o transmitir la pantalla: elija <span class="tecla">Iniciar ahora</span>
+         (lo pregunta cada vez que comparte).</p>
+    </li>
+    <li>
+      <h3>Díganos su ID y contraseña</h3>
+      <p>Aparecen en la misma pantalla. Díctelos al ingeniero por teléfono o WhatsApp y acepte la conexión cuando llegue.</p>
+    </li>
+    <li>
+      <h3>Para que el ingeniero pueda tocar la pantalla</h3>
+      <p>Solo la primera vez: <b>Ajustes</b><span class="flecha">→</span><b>Accesibilidad</b><span class="flecha">→</span><b>Apps instaladas</b><span class="flecha">→</span><b>TR4 Soporte</b> y actívelo.</p>
+      <p>Si dice <i>Configuración restringida</i>, vaya a <b>Ajustes</b><span class="flecha">→</span><b>Aplicaciones</b><span class="flecha">→</span><b>TR4 Soporte</b>,
+         toque el menú <span class="tecla">⋮</span> (arriba a la derecha), elija <span class="tecla">Permitir ajustes restringidos</span> y repita.</p>
+    </li>
+  </ol>
+
+  <div class="nota">
+    <p><strong>Para terminar</strong>, toque <span class="tecla">Detener servicio</span> en la app: desde ese momento nadie ve su pantalla.</p>
+    <p>Comparta la pantalla solo si usted pidió ayuda a TR4. TR4 nunca le pedirá contraseñas ni datos bancarios.</p>
+  </div>
 </main>
 
 <footer>TR4 · Soporte técnico
-  <small class="creditos">TR4-Asistencia remota es una versión adaptada por TR4 de
+  <small class="creditos">TR4-Asistencia remota y TR4 Soporte para Android son versiones adaptadas por TR4 de
     <a href="https://rustdesk.com" rel="noopener">RustDesk</a>, software libre y de código abierto
     (licencia AGPL-3.0).
     <a href="https://github.com/tr4-repo/rustdesk" rel="noopener">Código fuente de esta versión</a> ·

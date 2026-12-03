@@ -34,7 +34,7 @@ Let's Encrypt que se renueva solo. No interfiere con RustDesk (usa los puertos 8
 | Dato | Valor |
 |---|---|
 | Carpeta | `C:\RustDesk-Web` (`caddy.exe`, `Caddyfile`, `plantilla.html`, `sitio\`, `datos\` = certificados, `logs\`) |
-| Instalador publicado | `C:\RustDesk-Web\sitio\tr4-cliente-<versión>-x86_64.exe` (junto a `index.html`) |
+| Instaladores publicados | `C:\RustDesk-Web\sitio\tr4-cliente-<versión>-x86_64.exe` y `tr4-soporte-<versión>-aarch64.apk` (junto a `index.html`) |
 | Arranque | Tarea programada `RustDesk-Web` (al iniciar Windows, como SYSTEM, se reinicia si falla) |
 | Firewall | Regla "RustDesk Web (HTTP/HTTPS)", TCP 80 y 443 |
 | Página | Un solo HTML (logo e iconos incrustados como SVG); lo único aparte es el `.exe` |
@@ -45,7 +45,9 @@ Let's Encrypt que se renueva solo. No interfiere con RustDesk (usa los puertos 8
 powershell -ExecutionPolicy Bypass -File C:\RustDesk-Web\actualizar-descarga.ps1
 ```
 
-Baja el último `tr4-cliente-*.exe` de la release y regenera la página con la versión nueva.
+Baja el último `tr4-cliente-*.exe` y el último `tr4-soporte-*.apk` de la release y regenera la página
+con las versiones nuevas. La página detecta si se abre desde un teléfono Android: entonces muestra
+primero el botón del APK y sus pasos (instalar, Play Protect, compartir pantalla, Accesibilidad).
 Para cambiar textos o diseño edita `tr4/servidor/web/plantilla.html`, cópiala a `C:\RustDesk-Web\` y ejecuta
 el mismo comando. Para reinstalar todo: copia `tr4/servidor/web` al servidor y ejecuta `instalar-web.ps1`.
 
@@ -113,7 +115,12 @@ cada compilación (sirve para probar, no para repartir).
 
 Para que un ingeniero controle el teléfono, en el teléfono hay que permitir **"Instalar apps
 desconocidas"** (solo al instalar), conceder **grabar la pantalla** (Android lo pide en cada sesión)
-y activar **TR4 Soporte** en **Ajustes → Accesibilidad** (para que funcionen los toques).
+y activar **TR4 Soporte** en **Ajustes → Accesibilidad** (para que funcionen los toques). Los pasos
+para el usuario están en https://soporte.tr4srl.com.
+
+Al iniciar el servicio, la app muestra un aviso propio de TR4 (en lugar del aviso general de estafas de
+RustDesk): compartir solo si el usuario pidió ayuda a TR4, y verificar en soporte.tr4srl.com. El texto
+está en `TEXTOS_ANDROID` de `tr4/aplicar_marca.py`.
 
 ## 4. Cómo trabajar con este repositorio
 
