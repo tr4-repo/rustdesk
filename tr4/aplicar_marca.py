@@ -42,6 +42,7 @@ TEXTOS_ANDROID = {
         "scam_title": "Solo para soporte de TR4",
         "scam_text1": "Inicie el servicio solo si usted pidió ayuda a TR4 y está hablando con alguien de TR4 que conoce. Mientras esté activo, el técnico puede ver y controlar este teléfono.",
         "scam_text2": "Si alguien le llama sin que usted lo haya pedido, no continúe: cuelgue y verifique en soporte.tr4srl.com. TR4 nunca le pedirá contraseñas ni datos bancarios.",
+        "Show RustDesk": "Mostrar TR4 Soporte",
         "android_input_permission_tip2": "En la página de ajustes que se abrirá, entre en [Apps instaladas] o [Servicios instalados] y active [TR4 Soporte]. Si Android dice Configuración restringida, vaya antes a Ajustes > Aplicaciones > TR4 Soporte > menú ⋮ > Permitir ajustes restringidos.",
     },
     "en": {
@@ -179,6 +180,25 @@ if variante == "android":
         raise SystemExit(f"strings.xml cambió: {txt.count('RustDesk')} apariciones de RustDesk (se esperaban 3)")
     strings.write_text(txt.replace("RustDesk", ANDROID_ETIQUETA), encoding="utf-8")
     print(f"{app}/src/main/res/values/strings.xml -> textos con {ANDROID_ETIQUETA}")
+    # Notificación fija mientras el servicio está activo, su categoría en Ajustes > Notificaciones
+    # y el aviso al arrancar el teléfono (están escritos en el código Kotlin, no en strings.xml)
+    kotlin = f"{app}/src/main/kotlin/com/carriez/flutter_hbb"
+    parchear(f"{kotlin}/MainService.kt",
+             re.escape('const val DEFAULT_NOTIFY_TITLE = "RustDesk"'),
+             f'const val DEFAULT_NOTIFY_TITLE = "{ANDROID_ETIQUETA}"',
+             "título de la notificación")
+    parchear(f"{kotlin}/MainService.kt",
+             re.escape('val channelName = "RustDesk Service"'),
+             f'val channelName = "{ANDROID_ETIQUETA}"',
+             "nombre del canal de notificaciones")
+    parchear(f"{kotlin}/MainService.kt",
+             re.escape('description = "RustDesk Service Channel"'),
+             f'description = "{ANDROID_ETIQUETA}"',
+             "descripción del canal de notificaciones")
+    parchear(f"{kotlin}/BootReceiver.kt",
+             re.escape('"RustDesk is Open"'),
+             f'"{ANDROID_ETIQUETA} está abierto"',
+             "aviso al arrancar el teléfono")
     # Iconos (generados por herramientas/generar_iconos.py con los mismos nombres y tamaños)
     for origen in sorted((res / "android").rglob("*.png")):
         destino = raiz / app / "src/main/res" / origen.relative_to(res / "android")

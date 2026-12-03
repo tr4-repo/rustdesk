@@ -120,7 +120,8 @@ para el usuario están en https://soporte.tr4srl.com.
 
 Al iniciar el servicio, la app muestra un aviso propio de TR4 (en lugar del aviso general de estafas de
 RustDesk): compartir solo si el usuario pidió ayuda a TR4, y verificar en soporte.tr4srl.com. El texto
-está en `TEXTOS_ANDROID` de `tr4/aplicar_marca.py`.
+está en `TEXTOS_ANDROID` de `tr4/aplicar_marca.py`. La notificación fija mientras el servicio está
+activo también dice **TR4 Soporte** (no "RustDesk").
 
 ## 4. Cómo trabajar con este repositorio
 
