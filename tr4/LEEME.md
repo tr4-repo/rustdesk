@@ -90,6 +90,31 @@ El MSI muestra como "licencia" la política de privacidad de RustDesk; con nombr
 instalador oficial sustituye en ese texto "RustDesk/Purslane" por el nombre de la app. Si TR4
 quiere su propio texto, se cambia en `res/msi/Package/License.rtf` (desde `aplicar_marca.py`).
 
+### Android: `tr4-soporte-1.5.3-aarch64.apk`
+
+Cliente completo (dar y recibir soporte) para teléfonos y tabletas Android de 64 bits (casi todos
+los actuales). Se compila aparte: **Actions → "TR4 - Android" → Run workflow** (~40-60 min) y queda
+en la misma release **tr4**.
+
+| Dato | Valor |
+|---|---|
+| Nombre bajo el icono | **TR4 Soporte** (también en Ajustes → Accesibilidad) |
+| Identificador | `com.tr4srl.soporte` — distinto del de RustDesk, así que pueden convivir. **No cambiarlo nunca**: con otro, Android lo trata como otra app y no se puede actualizar encima |
+| Servidor y clave | Integrados, igual que en Windows |
+| Firma | Con la clave de los secretos `ANDROID_*` del repositorio (ver abajo) |
+
+**Clave de firma (una sola vez):** ejecuta en esta PC
+`powershell -ExecutionPolicy Bypass -File tr4\herramientas\crear-clave-android.ps1`. Crea
+`Documents\TR4-clave-android\tr4-android.jks`, copia su texto al portapapeles y explica qué cuatro
+secretos crear en GitHub (Settings → Secrets and variables → Actions). Guarda el `.jks` y su
+contraseña en un lugar seguro: **si se pierden, los teléfonos no aceptan las actualizaciones** y hay
+que desinstalar e instalar de nuevo. Sin esos secretos el APK sale con una firma temporal distinta en
+cada compilación (sirve para probar, no para repartir).
+
+Para que un ingeniero controle el teléfono, en el teléfono hay que permitir **"Instalar apps
+desconocidas"** (solo al instalar), conceder **grabar la pantalla** (Android lo pide en cada sesión)
+y activar **TR4 Soporte** en **Ajustes → Accesibilidad** (para que funcionen los toques).
+
 ## 4. Cómo trabajar con este repositorio
 
 Todo lo propio de TR4 vive en la carpeta `tr4/` de https://github.com/tr4-repo/rustdesk
@@ -98,7 +123,7 @@ Todo lo propio de TR4 vive en la carpeta `tr4/` de https://github.com/tr4-repo/r
 1. Cambia lo que necesites dentro de `tr4/` (en la web de GitHub, en una copia local o con Claude Code en la nube).
 2. Sube el cambio a `master`.
 3. En GitHub: **Actions → "TR4 - Cliente Windows" → Run workflow**. Tarda ~40-60 min y deja el
-   `.exe` y el `.msi` de ambas variantes en **Releases → tr4**.
+   `.exe` y el `.msi` de ambas variantes en **Releases → tr4**. Para el APK, lo mismo con **"TR4 - Android"**.
 4. En el servidor, publica el instalador nuevo en la página: `C:\RustDesk-Web\actualizar-descarga.ps1`.
 
 El "Custom Client Generator" de RustDesk es de pago (Pro); compilar el código abierto en GitHub
@@ -109,11 +134,12 @@ integrados, el icono TR4 (en `.exe`, barra de tareas, bandeja) y el logo TR4 en 
 
 | Ruta | Qué es |
 |---|---|
-| `aplicar_marca.py` | Lo ejecuta el workflow al compilar: copia los iconos, fija servidor/clave y, en la variante cliente, el modo "solo recibir" y el nombre del acceso directo |
-| `res/` | Iconos (hexágono azul + auriculares) y `logo.png`, generados desde `marca/TR4Logo.svg` |
+| `aplicar_marca.py` | Lo ejecuta el workflow al compilar: copia los iconos, fija servidor/clave y nombre; en la variante cliente, el modo "solo recibir" y el acceso directo; en la variante android, nombre, identificador e iconos de Android |
+| `res/` | Iconos (hexágono azul + auriculares) y `logo.png`, generados desde `marca/TR4Logo.svg`; `res/android/` = los mismos en formato Android |
 | `marca/` | `TR4Logo.svg` (logo original) |
 | `herramientas/generar_iconos.py` | Regenera `res/` si cambias el logo (`pip install resvg-py pillow`, luego `python tr4/herramientas/generar_iconos.py`) |
-| `herramientas/generar_workflow.py` | Regenera `.github/workflows/tr4-windows.yml` (solo Windows x64) desde el `flutter-build.yml` oficial: `python tr4/herramientas/generar_workflow.py` |
+| `herramientas/generar_workflow.py` | Regenera `.github/workflows/tr4-windows.yml` (Windows x64) y `tr4-android.yml` (Android arm64) desde el `flutter-build.yml` oficial: `python tr4/herramientas/generar_workflow.py` |
+| `herramientas/crear-clave-android.ps1` | Crea la clave de firma del APK (una sola vez) |
 | `herramientas/limpiar-instalacion.ps1` | Quita una instalación de TR4-Soporte / TR4-Asistencia que quedó a medias o que no se deja desinstalar (como administrador) |
 | `servidor/instalar-servidor.ps1` | Instala RustDesk Server (hbbs/hbbr) en Windows Server |
 | `servidor/web/` | Página de descarga: `instalar-web.ps1`, `actualizar-descarga.ps1`, `Caddyfile`, `plantilla.html` |

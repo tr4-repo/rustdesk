@@ -3,9 +3,10 @@
 Se ejecuta en GitHub Actions justo después del checkout (ver tr4-windows.yml),
 así el fork queda igual que el original y se puede sincronizar sin conflictos.
 
-Uso:  python tr4/aplicar_marca.py [soporte|cliente]
+Uso:  python tr4/aplicar_marca.py [soporte|cliente|android]
   soporte  cliente completo (controlar y ser controlado) - por defecto
   cliente  ventana compacta "solo recibir conexiones" para equipos de clientes
+  android  APK de Android, cliente completo (como "soporte") con nombre, identificador e iconos propios
 """
 import os
 import pathlib
@@ -23,12 +24,18 @@ EMPRESA = "TR4"
 # Nombre interno de la app (carpeta de instalación, servicio de Windows, .exe instalado, título
 # de ventana y textos de la interfaz). Solo letras, números y guion: los comandos del servicio
 # de Windows no lo ponen entre comillas.
-NOMBRES = {"soporte": "TR4-Soporte", "cliente": "TR4-Asistencia"}
+NOMBRES = {"soporte": "TR4-Soporte", "cliente": "TR4-Asistencia", "android": "TR4-Soporte"}
 # Descripción en las propiedades del .exe y en el Administrador de tareas (admite espacios)
-DESCRIPCIONES = {"soporte": "TR4 Soporte remoto", "cliente": "TR4 Asistencia remota"}
+DESCRIPCIONES = {"soporte": "TR4 Soporte remoto", "cliente": "TR4 Asistencia remota", "android": "TR4 Soporte remoto"}
+
+# Android: nombre bajo el icono y identificador del paquete. El identificador distingue la app de
+# RustDesk oficial (pueden convivir en el mismo teléfono) y no debe cambiar nunca: con otro, Android
+# la trata como una app distinta y no se puede actualizar encima.
+ANDROID_ETIQUETA = "TR4 Soporte"
+ANDROID_ID = "com.tr4srl.soporte"
 
 variante = sys.argv[1] if len(sys.argv) > 1 else "soporte"
-if variante not in ("soporte", "cliente"):
+if variante not in NOMBRES:
     raise SystemExit(f"Variante desconocida: {variante}")
 NOMBRE, DESCRIPCION = NOMBRES[variante], DESCRIPCIONES[variante]
 if not re.fullmatch(r"[A-Za-z0-9-]+", NOMBRE):
@@ -133,5 +140,39 @@ if variante == "cliente":
              re.escape('<Shortcut Id="App.Desktop.Shortcut" Name="!(loc.SC_Client)"'),
              f'<Shortcut Id="App.Desktop.Shortcut" Name="{ACCESO_DIRECTO}"',
              "acceso directo del escritorio (msi)")
+
+if variante == "android":
+    app = "flutter/android/app"
+    # Solo cambia applicationId (el identificador instalado). El paquete de las clases Kotlin
+    # (namespace com.carriez.flutter_hbb) se queda igual: el código usa context.packageName y
+    # el puente con Rust va por ffi.FFI, así que no depende de ese nombre.
+    parchear(f"{app}/build.gradle",
+             re.escape('applicationId "com.carriez.flutter_hbb"'),
+             f'applicationId "{ANDROID_ID}"',
+             f"identificador {ANDROID_ID}")
+    parchear(f"{app}/src/main/AndroidManifest.xml",
+             re.escape('android:label="RustDesk"'),
+             f'android:label="{ANDROID_ETIQUETA}"',
+             "nombre bajo el icono")
+    parchear(f"{app}/src/main/AndroidManifest.xml",
+             re.escape('android:label="RustDesk Input"'),
+             f'android:label="{ANDROID_ETIQUETA}"',
+             "nombre en Ajustes > Accesibilidad")
+    strings = raiz / f"{app}/src/main/res/values/strings.xml"
+    txt = strings.read_text(encoding="utf-8")
+    if txt.count("RustDesk") != 3:
+        raise SystemExit(f"strings.xml cambió: {txt.count('RustDesk')} apariciones de RustDesk (se esperaban 3)")
+    strings.write_text(txt.replace("RustDesk", ANDROID_ETIQUETA), encoding="utf-8")
+    print(f"{app}/src/main/res/values/strings.xml -> textos con {ANDROID_ETIQUETA}")
+    # Iconos (generados por herramientas/generar_iconos.py con los mismos nombres y tamaños)
+    for origen in sorted((res / "android").rglob("*.png")):
+        destino = raiz / app / "src/main/res" / origen.relative_to(res / "android")
+        if not destino.exists():
+            raise SystemExit(f"No existe {destino} en el código de RustDesk")
+        shutil.copyfile(origen, destino)
+        print(f"copiado android/{origen.relative_to(res / 'android').as_posix()}")
+    if os.environ.get("GITHUB_ENV"):
+        with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+            env.write(f"TR4_ANDROID_ID={ANDROID_ID}\n")
 
 print(f"Variante: {variante} ({NOMBRE})")

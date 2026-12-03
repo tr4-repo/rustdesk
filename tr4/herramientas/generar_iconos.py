@@ -1,6 +1,7 @@
 """Genera los iconos y el logo del cliente a partir de tr4/marca/TR4Logo.svg.
 
-  tr4/res/  icono de ambas variantes (hexágono azul + insignia verde con auriculares) y logo.png
+  tr4/res/          icono de todas las variantes (hexágono azul + insignia verde con auriculares) y logo.png
+  tr4/res/android/  los mismos iconos en el formato de Android (mipmap-*)
 
 Requiere:  pip install resvg-py pillow
 Uso:       python tr4/herramientas/generar_iconos.py
@@ -82,6 +83,36 @@ def juego_de_iconos(svg_icono, out):
 # Icono (opción C): hexágono azul + insignia verde con auricular blanco
 icono_tr4 = emblema.replace(VERDE, AZUL).replace("</svg>", insignia_auricular(VERDE, BLANCO, BLANCO) + "</svg>")
 juego_de_iconos(icono_tr4, tr4 / "res")
+
+# Android: mismos nombres y tamaños que flutter/android/app/src/main/res/mipmap-*
+#   ic_launcher / ic_launcher_round  icono clásico (48 dp)
+#   ic_launcher_foreground           primer plano del icono adaptativo (108 dp; lo visible son
+#                                    los 66 dp centrales, el fondo blanco lo pone el color
+#                                    ic_launcher_background)
+#   ic_stat_logo                     icono de notificación: silueta blanca del hexágono (24 dp)
+def iconos_android(svg_icono, svg_silueta, out):
+    for carpeta, f in (("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxxhdpi", 4)):
+        d = out / f"mipmap-{carpeta}"
+        d.mkdir(parents=True, exist_ok=True)
+        n = round(48 * f)
+        render(svg_icono, n, n).save(d / "ic_launcher.png")
+        redondo = Image.new("RGBA", (n * 4, n * 4), (0, 0, 0, 0))
+        from PIL import ImageDraw
+        ImageDraw.Draw(redondo).ellipse((0, 0, n * 4 - 1, n * 4 - 1), fill=(255, 255, 255, 255))
+        dentro = round(n * 4 * 0.78)
+        redondo.alpha_composite(render(svg_icono, dentro, dentro), ((n * 4 - dentro) // 2,) * 2)
+        redondo.resize((n, n), Image.LANCZOS).save(d / "ic_launcher_round.png")
+        lienzo = round(108 * f)
+        dentro = round(66 * f)
+        fg = Image.new("RGBA", (lienzo, lienzo), (0, 0, 0, 0))
+        fg.alpha_composite(render(svg_icono, dentro, dentro), ((lienzo - dentro) // 2,) * 2)
+        fg.save(d / "ic_launcher_foreground.png")
+        s = round(24 * f)
+        a = render(svg_silueta, s, s).split()[3]
+        Image.merge("LA", (Image.new("L", (s, s), 255), a)).save(d / "ic_stat_logo.png")
+
+
+iconos_android(icono_tr4, emblema, tr4 / "res" / "android")
 
 # 3. Logo completo para la pantalla principal (común; máx. 300x60, se guarda a 2x)
 k = min(600 / vw, 120 / vh)

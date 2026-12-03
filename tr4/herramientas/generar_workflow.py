@@ -83,10 +83,7 @@ win = win.replace(msi,
 for marca in ("target: aarch64-pc-windows-msvc", "windows-11-arm,", "Build pre-built MSI template"):
     assert marca not in win + topmost, f"Quedó sin quitar: {marca}"
 
-salida = f"""# Generado por generar_workflow.py a partir de flutter-build.yml (RustDesk oficial)
-name: TR4 - Cliente Windows
-
-on:
+ENTRADAS = """on:
   workflow_dispatch:
     inputs:
       upload-artifact:
@@ -101,13 +98,52 @@ on:
 
 permissions:
   contents: write
-{env}
-jobs:
-  generate-bridge:
-    uses: ./.github/workflows/bridge.yml
-
-{topmost}{win}
 """
-dest = repo / ".github/workflows/tr4-windows.yml"
-dest.write_text(salida, encoding="utf-8", newline="\n")
-print("Escrito", dest)
+
+
+def escribir(nombre_archivo, titulo, trabajos):
+    salida = (f"# Generado por generar_workflow.py a partir de flutter-build.yml (RustDesk oficial)\n"
+              f"name: {titulo}\n\n{ENTRADAS}{env}\njobs:\n"
+              f"  generate-bridge:\n    uses: ./.github/workflows/bridge.yml\n\n{trabajos}\n")
+    dest = repo / ".github/workflows" / nombre_archivo
+    dest.write_text(salida, encoding="utf-8", newline="\n")
+    print("Escrito", dest)
+
+
+escribir("tr4-windows.yml", "TR4 - Cliente Windows", topmost + win)
+
+# ---------------------------------------------------------------------------------------------
+# Android: APK arm64 (casi todos los teléfonos actuales), cliente completo, variante "android"
+# de aplicar_marca.py. Firma con la clave de los secretos ANDROID_* del repositorio; sin ellos,
+# el APK sale con una clave de depuración distinta en cada compilación (no sirve para actualizar).
+apk = cortar(src, "  build-rustdesk-android:\n", "  build-rustdesk-android-universal:\n")
+for arch in ("armv7-linux-androideabi", "x86_64-linux-android"):
+    apk, n = re.subn(rf"\n          - \{{\n              arch: [a-z0-9_]+,\n              target: {arch},.*?\n            \}}",
+                     "", apk, flags=re.S)
+    assert n == 1, f"No se encontró la entrada {arch} en la matriz de Android"
+assert apk.count(checkout) == 1, "No se encontró el checkout (Android)"
+apk = apk.replace(checkout, checkout + """
+      - name: Aplicar marca TR4
+        shell: bash
+        run: python3 tr4/aplicar_marca.py android
+""", 1)
+assert apk.count("rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}") >= 6
+apk = apk.replace("rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}",
+                  "tr4-soporte-${{ env.VERSION }}-${{ matrix.job.arch }}")
+# La acción de firma deja "<nombre>-signed.apk"; se renombra para publicar tr4-soporte-<versión>-aarch64.apk
+firmado = "${{steps.sign-rustdesk.outputs.signedReleaseFile}}"
+final = "signed-apk/tr4-soporte-${{ env.VERSION }}-${{ matrix.job.arch }}.apk"
+assert apk.count(firmado) == 2, "Cambió la salida de la firma del APK"
+apk = apk.replace(firmado, final)
+subir = "      - name: Upload Artifacts\n        if: env.ANDROID_SIGNING_KEY != null"
+assert apk.count(subir) == 1
+apk = apk.replace(subir, f"""      - name: Nombre final del APK firmado
+        if: env.ANDROID_SIGNING_KEY != null
+        shell: bash
+        run: mv "{firmado}" "{final}"
+
+{subir}""")
+for marca in ("armv7-linux-androideabi,", "x86_64-linux-android,", "../rustdesk-"):
+    assert marca not in apk, f"Quedó sin quitar (Android): {marca}"
+
+escribir("tr4-android.yml", "TR4 - Android", apk.rstrip("\n") + "\n")
