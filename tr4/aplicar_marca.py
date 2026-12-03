@@ -37,16 +37,18 @@ ANDROID_ID = "com.tr4srl.soporte"
 variante = sys.argv[1] if len(sys.argv) > 1 else "soporte"
 if variante not in NOMBRES:
     raise SystemExit(f"Variante desconocida: {variante}")
-AVISO_ANDROID = {
+TEXTOS_ANDROID = {
     "es": {
         "scam_title": "Solo para soporte de TR4",
         "scam_text1": "Inicie el servicio solo si usted pidió ayuda a TR4 y está hablando con alguien de TR4 que conoce. Mientras esté activo, el técnico puede ver y controlar este teléfono.",
         "scam_text2": "Si alguien le llama sin que usted lo haya pedido, no continúe: cuelgue y verifique en soporte.tr4srl.com. TR4 nunca le pedirá contraseñas ni datos bancarios.",
+        "android_input_permission_tip2": "En la página de ajustes que se abrirá, entre en [Apps instaladas] o [Servicios instalados] y active [TR4 Soporte]. Si Android dice Configuración restringida, vaya antes a Ajustes > Aplicaciones > TR4 Soporte > menú ⋮ > Permitir ajustes restringidos.",
     },
     "en": {
         "scam_title": "For TR4 support only",
         "scam_text1": "Start the service only if you asked TR4 for help and you are talking to someone from TR4 you know. While it is on, the technician can see and control this phone.",
         "scam_text2": "If someone calls you without you asking, do not continue: hang up and check at soporte.tr4srl.com. TR4 will never ask for passwords or bank details.",
+        "android_input_permission_tip2": "On the settings page that opens, go to [Installed apps] or [Installed services] and turn on [TR4 Soporte]. If Android says Restricted setting, first go to Settings > Apps > TR4 Soporte > menu ⋮ > Allow restricted settings.",
     },
 }
 
@@ -184,14 +186,15 @@ if variante == "android":
             raise SystemExit(f"No existe {destino} en el código de RustDesk")
         shutil.copyfile(origen, destino)
         print(f"copiado android/{origen.relative_to(res / 'android').as_posix()}")
-    # Aviso que aparece al iniciar el servicio: el de RustDesk habla de estafas en general;
-    # este explica cuándo es seguro aceptar soporte de TR4 (español e inglés, según el teléfono).
-    for idioma, textos in AVISO_ANDROID.items():
+    # Aviso que aparece al iniciar el servicio (el de RustDesk habla de estafas en general; este
+    # explica cuándo es seguro aceptar soporte de TR4) y ayuda de Accesibilidad con el nombre real
+    # del servicio. En español e inglés, según el idioma del teléfono.
+    for idioma, textos in TEXTOS_ANDROID.items():
         for clave, valor in textos.items():
             parchear(f"src/lang/{idioma}.rs",
                      rf'\("{clave}", "[^"]*"\)',
                      f'("{clave}", "{valor}")',
-                     f"aviso de inicio TR4 ({clave})")
+                     f"texto TR4 ({clave})")
     if os.environ.get("GITHUB_ENV"):
         with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
             env.write(f"TR4_ANDROID_ID={ANDROID_ID}\n")
