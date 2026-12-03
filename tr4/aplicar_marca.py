@@ -127,6 +127,50 @@ for cargo in ("Cargo.toml", "libs/portable/Cargo.toml"):
     for campo in ("ProductName", "FileDescription"):
         parchear(cargo, rf'(?m)^{campo} = "[^"]*"$', f'{campo} = "{DESCRIPCION}"', f"{campo} ({cargo})")
 
+# Transferir archivo, Ver cámara y Terminal desde el menú de una sesión abierta sin volver a pedir
+# contraseña, también cuando el cliente entró tocando "Aceptar" (RustDesk solo lo hace si el técnico
+# escribió la contraseña). El equipo que recibe recuerda la sesión aceptada y deja entrar las
+# conexiones nuevas con el mismo número de sesión mientras la principal siga abierta. Ese número es
+# aleatorio, viaja cifrado y solo lo conoce el técnico de esa sesión. Contra un equipo sin este
+# cambio todo sigue como en RustDesk: pide contraseña o que acepten de nuevo.
+conexion = "src/server/connection.rs"
+parchear(conexion,
+         re.escape("const SESSION_TIMEOUT: Duration = Duration::from_secs(30);\n"),
+         "const SESSION_TIMEOUT: Duration = Duration::from_secs(30);\n"
+         'const TR4_SESION_ACEPTADA: &str = "tr4:aceptada-con-clic";\n',
+         "marca de sesión aceptada con clic")
+parchear(conexion,
+         re.escape("                        ipc::Data::Authorize => {\n"
+                   "                            conn.set_conn_audit_primary_auth(ConnAuditPrimaryAuth::Click);\n"),
+         "                        ipc::Data::Authorize => {\n"
+         "                            conn.set_conn_audit_primary_auth(ConnAuditPrimaryAuth::Click);\n"
+         "                            if !conn.authorized {\n"
+         "                                raii::AuthedConnID::update_or_insert_session(\n"
+         "                                    conn.session_key(),\n"
+         "                                    Some(TR4_SESION_ACEPTADA.to_owned()),\n"
+         "                                    None,\n"
+         "                                );\n"
+         "                            }\n",
+         "recordar la sesión al aceptar")
+parchear(conexion,
+         re.escape("        if let Some(session) = session {\n"
+                   "            if !self.lr.password.is_empty()\n"),
+         "        if let Some(session) = session {\n"
+         "            if !tfa && session.random_password == TR4_SESION_ACEPTADA {\n"
+         "                self.set_conn_audit_primary_auth(ConnAuditPrimaryAuth::Click);\n"
+         '                log::info!("is recent session (accepted by click)");\n'
+         "                return true;\n"
+         "            }\n"
+         "            if !self.lr.password.is_empty()\n",
+         "entrar sin contraseña a una sesión aceptada")
+parchear("src/client.rs",
+         re.escape("    pub fn get_conn_token(&self) -> Option<String> {\n"
+                   "        if self.password.is_empty() {\n"
+                   "            return None;\n"
+                   "        }\n"),
+         "    pub fn get_conn_token(&self) -> Option<String> {\n",
+         "el menú de la sesión pasa su número aunque no haya contraseña")
+
 # El paso del MSI en el workflow lee estos valores (renombra rustdesk.exe y usa --app-name)
 if os.environ.get("GITHUB_ENV"):
     with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:

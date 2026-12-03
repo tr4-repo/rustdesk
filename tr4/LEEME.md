@@ -92,6 +92,14 @@ El MSI muestra como "licencia" la política de privacidad de RustDesk; con nombr
 instalador oficial sustituye en ese texto "RustDesk/Purslane" por el nombre de la app. Si TR4
 quiere su propio texto, se cambia en `res/msi/Package/License.rtf` (desde `aplicar_marca.py`).
 
+**Transferir archivo sin volver a pedir contraseña:** dentro de una sesión abierta, el menú del rayo
+(Transferir archivo, Ver cámara, Terminal) entra sin contraseña aunque el cliente haya aceptado la
+conexión con el botón **Aceptar**. En RustDesk original eso solo funciona si el técnico escribió la
+contraseña. Lo hace `aplicar_marca.py` (parches en `src/server/connection.rs` y `src/client.rs`) y
+solo vale mientras la sesión principal siga abierta. Hace falta la versión nueva en los dos lados:
+el técnico (TR4-Soporte) y el equipo del cliente (TR4-Asistencia o el APK). Con un equipo que tenga
+una versión anterior, vuelve a pedir contraseña como antes.
+
 ### Android: `tr4-soporte-1.5.3-aarch64.apk`
 
 Cliente completo (dar y recibir soporte) para teléfonos y tabletas Android de 64 bits (casi todos
