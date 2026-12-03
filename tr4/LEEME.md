@@ -7,7 +7,8 @@
 | Servidor | `167.114.118.180` |
 | Dominio | `soporte.tr4srl.com` → registro A en Cloudflare, **Solo DNS (nube gris)** |
 | Versión | RustDesk Server OSS 1.1.16 (gratis) |
-| Carpeta | `C:\RustDesk-Server` (hbbs.exe, hbbr.exe, claves, base de datos) |
+| Carpeta | `C:\RustDesk-Server` (hbbs.exe, hbbr.exe y las claves `id_ed25519` / `id_ed25519.pub`) |
+| Base de datos | `C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\RustDesk\config\db_v2.sqlite3` (+ `-shm` y `-wal`) |
 | Arranque | Tareas programadas `RustDesk-hbbs` y `RustDesk-hbbr` (al iniciar Windows, como SYSTEM, se reinician si fallan) |
 | Firewall | TCP 21115-21119, UDP 21116 |
 | **Clave pública** | `M5nC7Y3zGrqcZvkzfqtLaFZcvCgMDXTo81aRext9mB0=` |
