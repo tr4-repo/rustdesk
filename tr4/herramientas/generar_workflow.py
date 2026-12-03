@@ -101,6 +101,39 @@ permissions:
 """
 
 
+def con_cache(job, clave_rust):
+    """Activa las cachés que el oficial apaga en las compilaciones que publican.
+
+    RustDesk las apaga porque en su repositorio otras ejecuciones (PR, CI) pueden escribirlas. En
+    este fork solo se compila a mano desde master y solo master guarda la caché, así que se usan:
+      - vcpkg (ffmpeg, libvpx, opus...): 6-16 min que solo se recompilan si cambia su versión
+      - Rust (dependencias ya compiladas): Swatinem/rust-cache, la misma versión fijada de bridge.yml
+    Límite de GitHub: 10 GB de caché por repositorio; se borra lo más antiguo si se pasa.
+    """
+    for viejo, nuevo in [
+        ("          doNotCache: ${{ inputs.upload-artifact }}\n", "          doNotCache: false\n"),
+        ("        if: ${{ !inputs.upload-artifact }}\n        uses: ./.github/actions/vcpkg-cache-restore\n",
+         "        uses: ./.github/actions/vcpkg-cache-restore\n"),
+        ("        if: ${{ !inputs.upload-artifact && github.ref == 'refs/heads/master' }}\n"
+         "        uses: ./.github/actions/vcpkg-cache-save\n",
+         "        if: ${{ github.ref == 'refs/heads/master' }}\n        uses: ./.github/actions/vcpkg-cache-save\n"),
+    ]:
+        assert job.count(viejo) == 1, f"Caché: no se encontró {viejo.strip()}"
+        job = job.replace(viejo, nuevo)
+    m = re.search(r"        uses: dtolnay/rust-toolchain@.*?\n\n", job, flags=re.S)
+    assert m, "Caché: no se encontró la instalación de Rust"
+    return job[:m.end()] + f"""      - name: Caché de Rust (dependencias compiladas)
+        uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+        with:
+          prefix-key: {clave_rust}
+          save-if: ${{{{ github.ref == 'refs/heads/master' }}}}
+
+""" + job[m.end():]
+
+
+win = con_cache(win, "tr4-windows")
+
+
 def escribir(nombre_archivo, titulo, trabajos):
     salida = (f"# Generado por generar_workflow.py a partir de flutter-build.yml (RustDesk oficial)\n"
               f"name: {titulo}\n\n{ENTRADAS}{env}\njobs:\n"
@@ -145,5 +178,6 @@ apk = apk.replace(subir, f"""      - name: Nombre final del APK firmado
 {subir}""")
 for marca in ("armv7-linux-androideabi,", "x86_64-linux-android,", "../rustdesk-"):
     assert marca not in apk, f"Quedó sin quitar (Android): {marca}"
+apk = con_cache(apk, "tr4-android")
 
 escribir("tr4-android.yml", "TR4 - Android", apk.rstrip("\n") + "\n")

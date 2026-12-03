@@ -249,16 +249,21 @@ jobs:
           targets: ${{ matrix.job.target }}
           components: "rustfmt"
 
+      - name: Caché de Rust (dependencias compiladas)
+        uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+        with:
+          prefix-key: tr4-windows
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+
       - name: Setup vcpkg with Github Actions binary cache
         uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
         with:
           vcpkgDirectory: C:\vcpkg
           vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
-          doNotCache: ${{ inputs.upload-artifact }}
+          doNotCache: false
 
       - name: Restore vcpkg binary cache
         id: vcpkg-cache
-        if: ${{ !inputs.upload-artifact }}
         uses: ./.github/actions/vcpkg-cache-restore
         with:
           name: ${{ matrix.job.target }}
@@ -285,7 +290,7 @@ jobs:
         shell: bash
 
       - name: Save vcpkg binary cache
-        if: ${{ !inputs.upload-artifact && github.ref == 'refs/heads/master' }}
+        if: ${{ github.ref == 'refs/heads/master' }}
         uses: ./.github/actions/vcpkg-cache-save
         with:
           name: ${{ matrix.job.target }}

@@ -145,6 +145,9 @@ integrados, el icono TR4 (en `.exe`, barra de tareas, bandeja) y el logo TR4 en 
 | `servidor/web/` | Página de descarga: `instalar-web.ps1`, `actualizar-descarga.ps1`, `Caddyfile`, `plantilla.html` |
 
 Notas:
+- Las compilaciones guardan en caché de GitHub las librerías (vcpkg) y las dependencias de Rust ya
+  compiladas: la primera tras un cambio de versión tarda ~50 min, las siguientes bastante menos. Si
+  alguna vez falla algo raro, se puede borrar en **Actions → Management → Caches** y compilar de nuevo.
 - El `.exe` no va firmado digitalmente: Windows SmartScreen mostrará un aviso la primera vez
   ("Más información → Ejecutar de todas formas").
 - Si en un equipo que tenía una versión anterior el icono no cambia tras reinstalar, es la caché
