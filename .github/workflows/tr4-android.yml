@@ -299,6 +299,31 @@ jobs:
           name: librustdesk.so.${{ matrix.job.target }}
           path: ./target/${{ matrix.job.target }}/release/liblibrustdesk.so
 
+      - name: Gradle usa el espejo de Google para Maven Central
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/tr4-espejo-maven.gradle <<'EOF'
+          def espejo = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def cambiar = { repos ->
+              repos.configureEach { r ->
+                  if (r instanceof MavenArtifactRepository && r.url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+                      r.url = espejo
+                  }
+              }
+          }
+          beforeSettings { s ->
+              cambiar(s.pluginManagement.repositories)
+              cambiar(s.buildscript.repositories)
+              cambiar(s.dependencyResolutionManagement.repositories)
+          }
+          allprojects { p ->
+              cambiar(p.buildscript.repositories)
+              cambiar(p.repositories)
+          }
+          EOF
+          cat ~/.gradle/init.d/tr4-espejo-maven.gradle
+
       - name: Build rustdesk
         shell: bash
         env:

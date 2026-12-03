@@ -176,6 +176,38 @@ apk = apk.replace(subir, f"""      - name: Nombre final del APK firmado
         run: mv "{firmado}" "{final}"
 
 {subir}""")
+# Maven Central (repo.maven.apache.org) a veces responde "429 Too Many Requests" a las máquinas de
+# GitHub y Gradle no puede bajar sus componentes. Un init script de Gradle cambia esa dirección por
+# el espejo oficial de Google para todos los proyectos (también el plugin de Flutter).
+paso_apk = "      - name: Build rustdesk\n        shell: bash\n"
+assert apk.count(paso_apk) == 1, "No se encontró el paso Build rustdesk (Android)"
+apk = apk.replace(paso_apk, """      - name: Gradle usa el espejo de Google para Maven Central
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/tr4-espejo-maven.gradle <<'EOF'
+          def espejo = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def cambiar = { repos ->
+              repos.configureEach { r ->
+                  if (r instanceof MavenArtifactRepository && r.url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+                      r.url = espejo
+                  }
+              }
+          }
+          beforeSettings { s ->
+              cambiar(s.pluginManagement.repositories)
+              cambiar(s.buildscript.repositories)
+              cambiar(s.dependencyResolutionManagement.repositories)
+          }
+          allprojects { p ->
+              cambiar(p.buildscript.repositories)
+              cambiar(p.repositories)
+          }
+          EOF
+          cat ~/.gradle/init.d/tr4-espejo-maven.gradle
+
+""" + paso_apk, 1)
+
 for marca in ("armv7-linux-androideabi,", "x86_64-linux-android,", "../rustdesk-"):
     assert marca not in apk, f"Quedó sin quitar (Android): {marca}"
 apk = con_cache(apk, "tr4-android")
