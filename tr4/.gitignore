@@ -1,0 +1,3 @@
+# El .gitignore raíz de RustDesk ignora *png y *svg; aquí sí deben subirse
+!*.png
+!*.svg

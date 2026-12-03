@@ -1,0 +1,126 @@
+# TR4 RustDesk: servidor propio + cliente con logo
+
+## 1. Servidor (ya instalado)
+
+| Dato | Valor |
+|---|---|
+| Servidor | `167.114.118.180` |
+| Dominio | `soporte.tr4srl.com` → registro A en Cloudflare, **Solo DNS (nube gris)** |
+| Versión | RustDesk Server OSS 1.1.16 (gratis) |
+| Carpeta | `C:\RustDesk-Server` (hbbs.exe, hbbr.exe, claves, base de datos) |
+| Arranque | Tareas programadas `RustDesk-hbbs` y `RustDesk-hbbr` (al iniciar Windows, como SYSTEM, se reinician si fallan) |
+| Firewall | TCP 21115-21119, UDP 21116 |
+| **Clave pública** | `M5nC7Y3zGrqcZvkzfqtLaFZcvCgMDXTo81aRext9mB0=` |
+
+**Importante:** haz una copia de `C:\RustDesk-Server\id_ed25519` (clave privada). Si se pierde,
+el servidor genera otra y todos los clientes dejan de conectar hasta que se recompilen.
+
+Comandos útiles (en el servidor, PowerShell como admin):
+
+```powershell
+Get-ScheduledTask RustDesk-* | Select TaskName, State          # estado
+Stop-ScheduledTask RustDesk-hbbs; Start-ScheduledTask RustDesk-hbbs   # reiniciar
+```
+
+Para reinstalar o actualizar la versión: edita `$Version` en `tr4/servidor/instalar-servidor.ps1` y ejecútalo de nuevo.
+
+### Página de descarga: https://soporte.tr4srl.com
+
+Por teléfono: *"entre a soporte.tr4srl.com y presione Descargar"*. La página (con los pasos para
+ejecutar TR4-Asistencia remota) la sirve **Caddy** en el mismo servidor, con HTTPS gratuito de
+Let's Encrypt que se renueva solo. No interfiere con RustDesk (usa los puertos 80/443).
+
+| Dato | Valor |
+|---|---|
+| Carpeta | `C:\RustDesk-Web` (`caddy.exe`, `Caddyfile`, `plantilla.html`, `sitio\`, `datos\` = certificados, `logs\`) |
+| Instalador publicado | `C:\RustDesk-Web\sitio\tr4-cliente-<versión>-x86_64.exe` (junto a `index.html`) |
+| Arranque | Tarea programada `RustDesk-Web` (al iniciar Windows, como SYSTEM, se reinicia si falla) |
+| Firewall | Regla "RustDesk Web (HTTP/HTTPS)", TCP 80 y 443 |
+| Página | Un solo HTML (logo e iconos incrustados como SVG); lo único aparte es el `.exe` |
+
+**Después de cada compilación nueva**, en el servidor (PowerShell como admin):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File C:\RustDesk-Web\actualizar-descarga.ps1
+```
+
+Baja el último `tr4-cliente-*.exe` de la release y regenera la página con la versión nueva.
+Para cambiar textos o diseño edita `tr4/servidor/web/plantilla.html`, cópiala a `C:\RustDesk-Web\` y ejecuta
+el mismo comando. Para reinstalar todo: copia `tr4/servidor/web` al servidor y ejecuta `instalar-web.ps1`.
+
+## 2. Usarlo YA con el cliente oficial (sin logo)
+
+En cada PC: RustDesk → Ajustes → Red → Servidor ID/Relay:
+- Servidor ID: `soporte.tr4srl.com`
+- Key: `M5nC7Y3zGrqcZvkzfqtLaFZcvCgMDXTo81aRext9mB0=`
+
+O renombra el instalador oficial a:
+`rustdesk-host=soporte.tr4srl.com,key=M5nC7Y3zGrqcZvkzfqtLaFZcvCgMDXTo81aRext9mB0=.exe`
+y queda configurado solo.
+
+## 3. Cliente propio con logo TR4 (gratis, compilado en GitHub)
+
+**Versión actual (1.5.3):** https://github.com/tr4-repo/rustdesk/releases/tag/tr4
+
+Cada compilación genera dos variantes:
+
+| Archivo | Nombre de la app | Para quién | Qué hace |
+|---|---|---|---|
+| `tr4-soporte-1.5.3-x86_64.exe/.msi` | `TR4-Soporte` | Tú y tus técnicos | Cliente completo: controlar otros equipos y ser controlado |
+| `tr4-cliente-1.5.3-x86_64.exe/.msi` | `TR4-Asistencia` | Equipos de tus clientes | Ventana compacta "solo recibir": muestra ID y contraseña, no puede controlar a otros |
+
+Ambas usan el icono TR4 de asistencia (hexágono azul con una insignia verde de auriculares).
+En la variante **cliente** el acceso directo del escritorio se llama **"TR4-Asistencia remota"**.
+
+**Nombre propio (sin "RustDesk"):** cada variante se instala con su nombre en
+`C:\Program Files\<nombre>\<nombre>.exe`, con su propio servicio de Windows y su propia
+configuración (`%AppData%\<nombre>`). El título de ventana y los textos de la interfaz usan ese
+nombre, y la app muestra "Con tecnología de RustDesk". En las propiedades del `.exe` figura
+"TR4 Soporte remoto" / "TR4 Asistencia remota" como producto; el copyright original de RustDesk
+se mantiene, como pide la licencia. Al ser un cliente personalizado, no ofrece actualizar a la
+versión oficial de RustDesk. Los nombres están en `NOMBRES` de `tr4/aplicar_marca.py`
+(solo letras, números y guion).
+
+**Cambiar de una versión llamada "RustDesk" a una con nombre propio:** desinstala primero la
+anterior (Configuración → Aplicaciones → RustDesk). La nueva es otra aplicación para Windows:
+se instala en otra carpeta y genera **un ID y una contraseña nuevos**.
+
+El MSI muestra como "licencia" la política de privacidad de RustDesk; con nombre propio, el
+instalador oficial sustituye en ese texto "RustDesk/Purslane" por el nombre de la app. Si TR4
+quiere su propio texto, se cambia en `res/msi/Package/License.rtf` (desde `aplicar_marca.py`).
+
+## 4. Cómo trabajar con este repositorio
+
+Todo lo propio de TR4 vive en la carpeta `tr4/` de https://github.com/tr4-repo/rustdesk
+(el resto es el código de RustDesk sin tocar, así se puede sincronizar con el original).
+
+1. Cambia lo que necesites dentro de `tr4/` (en la web de GitHub, en una copia local o con Claude Code en la nube).
+2. Sube el cambio a `master`.
+3. En GitHub: **Actions → "TR4 - Cliente Windows" → Run workflow**. Tarda ~40-60 min y deja el
+   `.exe` y el `.msi` de ambas variantes en **Releases → tr4**.
+4. En el servidor, publica el instalador nuevo en la página: `C:\RustDesk-Web\actualizar-descarga.ps1`.
+
+El "Custom Client Generator" de RustDesk es de pago (Pro); compilar el código abierto en GitHub
+Actions es gratis en repositorios públicos. El cliente compilado trae el servidor y la clave ya
+integrados, el icono TR4 (en `.exe`, barra de tareas, bandeja) y el logo TR4 en la pantalla principal.
+
+### Contenido de `tr4/`
+
+| Ruta | Qué es |
+|---|---|
+| `aplicar_marca.py` | Lo ejecuta el workflow al compilar: copia los iconos, fija servidor/clave y, en la variante cliente, el modo "solo recibir" y el nombre del acceso directo |
+| `res/` | Iconos (hexágono azul + auriculares) y `logo.png`, generados desde `marca/TR4Logo.svg` |
+| `marca/` | `TR4Logo.svg` (logo original) |
+| `herramientas/generar_iconos.py` | Regenera `res/` si cambias el logo (`pip install resvg-py pillow`, luego `python tr4/herramientas/generar_iconos.py`) |
+| `herramientas/generar_workflow.py` | Regenera `.github/workflows/tr4-windows.yml` (solo Windows x64) desde el `flutter-build.yml` oficial: `python tr4/herramientas/generar_workflow.py` |
+| `herramientas/limpiar-instalacion.ps1` | Quita una instalación de TR4-Soporte / TR4-Asistencia que quedó a medias o que no se deja desinstalar (como administrador) |
+| `servidor/instalar-servidor.ps1` | Instala RustDesk Server (hbbs/hbbr) en Windows Server |
+| `servidor/web/` | Página de descarga: `instalar-web.ps1`, `actualizar-descarga.ps1`, `Caddyfile`, `plantilla.html` |
+
+Notas:
+- El `.exe` no va firmado digitalmente: Windows SmartScreen mostrará un aviso la primera vez
+  ("Más información → Ejecutar de todas formas").
+- Si en un equipo que tenía una versión anterior el icono no cambia tras reinstalar, es la caché
+  de iconos de Windows (reiniciar el Explorador o el equipo lo corrige).
+- Licencia: AGPL-3.0, como RustDesk. El repositorio debe seguir siendo público mientras se repartan
+  los instaladores.

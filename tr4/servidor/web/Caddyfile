@@ -1,0 +1,21 @@
+{
+	# Certificados HTTPS (Let's Encrypt) guardados junto a la instalación
+	storage file_system C:/RustDesk-Web/datos
+}
+
+soporte.tr4srl.com {
+	root * C:/RustDesk-Web/sitio
+	encode gzip
+	file_server
+
+	header -Server
+	@cambiante path / /index.html *.exe
+	header @cambiante Cache-Control "no-cache"
+
+	log {
+		output file C:/RustDesk-Web/logs/acceso.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+	}
+}
