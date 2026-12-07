@@ -102,7 +102,7 @@ una versión anterior, vuelve a pedir contraseña como antes.
 
 **Escala adaptativa por defecto:** al conectarse a un equipo, su pantalla se ajusta a la ventana en
 vez de verse a tamaño real con barras de desplazamiento. Vale para equipos que aún no se habían
-usado; en los demás se cambia una vez en la barra de la sesión (Mostrar → Escala adaptativa) y queda
+usado; en los demás se cambia una vez en la barra superior de la sesión (icono del monitor → Escala adaptativa) y queda
 recordado. Se puede cambiar en Ajustes → Pantalla → Estilo de vista predeterminado.
 
 **Actualización automática (Windows instalado):** el servicio de TR4-Soporte / TR4-Asistencia
