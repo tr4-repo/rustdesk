@@ -100,6 +100,11 @@ solo vale mientras la sesión principal siga abierta. Hace falta la versión nue
 el técnico (TR4-Soporte) y el equipo del cliente (TR4-Asistencia o el APK). Con un equipo que tenga
 una versión anterior, vuelve a pedir contraseña como antes.
 
+**Escala adaptativa por defecto:** al conectarse a un equipo, su pantalla se ajusta a la ventana en
+vez de verse a tamaño real con barras de desplazamiento. Vale para equipos que aún no se habían
+usado; en los demás se cambia una vez en la barra de la sesión (Mostrar → Escala adaptativa) y queda
+recordado. Se puede cambiar en Ajustes → Pantalla → Estilo de vista predeterminado.
+
 **Actualización automática (Windows instalado):** el servicio de TR4-Soporte / TR4-Asistencia
 revisa el Release **tr4** 30 s después de arrancar y luego una vez al día. Si hay una compilación
 más nueva **publicada como actualización** y nadie está conectado a ese equipo, la descarga, comprueba

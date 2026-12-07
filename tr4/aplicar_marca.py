@@ -174,6 +174,15 @@ parchear("src/client.rs",
          "    pub fn get_conn_token(&self) -> Option<String> {\n",
          "el menú de la sesión pasa su número aunque no haya contraseña")
 
+# Al conectarse a un equipo, la pantalla remota se ajusta a la ventana ("Escala adaptativa") en vez
+# de mostrarse a tamaño real con barras de desplazamiento. Es el valor de fábrica de "Estilo de vista
+# predeterminado" (Ajustes > Pantalla); vale para equipos nuevos en la lista, los ya usados recuerdan
+# su propia escala. En Android RustDesk ya lo trae así.
+parchear("libs/hbb_common/src/config.rs",
+         re.escape('keys::OPTION_VIEW_STYLE => self.get_string(key, "original", vec!["adaptive"]),'),
+         'keys::OPTION_VIEW_STYLE => self.get_string(key, "adaptive", vec!["original"]),',
+         "escala adaptativa por defecto")
+
 # El paso del MSI en el workflow lee estos valores (renombra rustdesk.exe y usa --app-name)
 if os.environ.get("GITHUB_ENV"):
     with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
