@@ -22,12 +22,17 @@ if (Test-Path $publica) { throw "Ya existe $publica. Si de verdad quieres cambia
 
 $python = Get-Command python -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
 if (-not $python) { throw 'No se encontró python: instala Python 3 y vuelve a ejecutar.' }
+# En Windows PowerShell 5.1, con 'Stop' cualquier texto que python escriba en stderr (un aviso de pip
+# o el error esperado de "import") detiene el script; para los comandos externos se mira $LASTEXITCODE.
+$ErrorActionPreference = 'Continue'
 & $python -c 'import cryptography' 2>$null
 if ($LASTEXITCODE -ne 0) {
     Write-Host 'Instalando el paquete cryptography de Python...'
-    & $python -m pip install --user --quiet cryptography
+    & $python -m pip install --user --quiet cryptography 2>&1 | ForEach-Object { "$_" }
+    & $python -c 'import cryptography' 2>$null
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo instalar cryptography (pip install --user cryptography)' }
 }
+$ErrorActionPreference = 'Stop'
 
 New-Item -ItemType Directory -Force $Carpeta | Out-Null
 $codigo = @'
@@ -43,9 +48,11 @@ pathlib.Path(sys.argv[2]).write_text(base64.b64encode(publica).decode("ascii") +
 $script = Join-Path $Carpeta 'crear-clave.py'
 Set-Content -Encoding ascii $script $codigo
 try {
-    & $python $script $semilla $publica
+    $ErrorActionPreference = 'Continue'
+    & $python $script $semilla $publica 2>&1 | ForEach-Object { "$_" }
     if ($LASTEXITCODE -ne 0) { throw 'Falló la creación de la clave' }
 } finally {
+    $ErrorActionPreference = 'Stop'
     Remove-Item $script -ErrorAction SilentlyContinue
 }
 
