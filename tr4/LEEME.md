@@ -100,6 +100,28 @@ solo vale mientras la sesión principal siga abierta. Hace falta la versión nue
 el técnico (TR4-Soporte) y el equipo del cliente (TR4-Asistencia o el APK). Con un equipo que tenga
 una versión anterior, vuelve a pedir contraseña como antes.
 
+**Actualización automática (Windows instalado):** el servicio de TR4-Soporte / TR4-Asistencia
+revisa el Release **tr4** 30 s después de arrancar y luego una vez al día. Si hay una compilación
+más nueva **publicada como actualización** y nadie está conectado a ese equipo, la descarga, comprueba
+la firma de TR4 y el sha256 del `.exe`, y la instala sola. Ya no acepta versiones de RustDesk oficial
+(solo la clave de TR4). La versión es el número de compilación: la fecha UTC del commit
+(`AAAAMMDDhhmmss`, aparece en el log como `TR4: compilación instalada ..., publicada ...`).
+
+- **Clave (una sola vez):** ejecuta en esta PC
+  `powershell -ExecutionPolicy Bypass -File tr4\herramientas\crear-clave-actualizacion.ps1`. Escribe
+  `tr4/actualizacion/clave-publica.txt` (se sube al repositorio), guarda la parte privada en
+  `Documents\TR4-clave-actualizacion` y la copia al portapapeles para el secreto
+  **`TR4_UPDATE_ED25519_SEED`** de GitHub. Guárdala en un lugar seguro: si se pierde, los equipos
+  instalados dejan de aceptar actualizaciones hasta reinstalarlos a mano. Sin `clave-publica.txt`
+  se compila como antes, sin actualización automática.
+- **Publicar una versión:** compila (**"TR4 - Cliente Windows"**), pruébala y luego
+  **Actions → "TR4 - Publicar actualización" → Run workflow** (1 min). Mientras no se ejecute, los
+  equipos no se actualizan, aunque el `.exe` nuevo ya esté en el Release. Si después se reemplaza el
+  `.exe` del Release (por ejemplo, firmado con el certificado), hay que ejecutarlo otra vez.
+- Solo se actualizan equipos con una versión que ya traiga esto: la primera vez hay que instalarla
+  a mano. La casilla "Actualización automática" de Ajustes se oculta (siempre está activa).
+- Android no puede instalar solo: el APK nuevo se instala a mano.
+
 ### Android: `tr4-soporte-1.5.3-aarch64.apk`
 
 Cliente completo (dar y recibir soporte) para teléfonos y tabletas Android de 64 bits (casi todos
@@ -156,6 +178,9 @@ integrados, el icono TR4 (en `.exe`, barra de tareas, bandeja) y el logo TR4 en 
 | `herramientas/generar_iconos.py` | Regenera `res/` si cambias el logo (`pip install resvg-py pillow`, luego `python tr4/herramientas/generar_iconos.py`) |
 | `herramientas/generar_workflow.py` | Regenera `.github/workflows/tr4-windows.yml` (Windows x64) y `tr4-android.yml` (Android arm64) desde el `flutter-build.yml` oficial: `python tr4/herramientas/generar_workflow.py` |
 | `herramientas/crear-clave-android.ps1` | Crea la clave de firma del APK (una sola vez) |
+| `herramientas/crear-clave-actualizacion.ps1` | Crea la clave que firma las actualizaciones automáticas de Windows (una sola vez) |
+| `herramientas/firmar_actualizacion.py` | Firma `tr4-<variante>-update.json`; lo usa el workflow "TR4 - Publicar actualización" |
+| `actualizacion/` | `tr4_actualizacion.rs` (código que `aplicar_marca.py` añade al cliente) y `clave-publica.txt` |
 | `herramientas/limpiar-instalacion.ps1` | Quita una instalación de TR4-Soporte / TR4-Asistencia que quedó a medias o que no se deja desinstalar (como administrador) |
 | `servidor/instalar-servidor.ps1` | Instala RustDesk Server (hbbs/hbbr) en Windows Server |
 | `servidor/web/` | Página de descarga: `instalar-web.ps1`, `actualizar-descarga.ps1`, `Caddyfile`, `plantilla.html` |

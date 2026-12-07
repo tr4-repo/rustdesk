@@ -498,6 +498,11 @@ jobs:
           path: ./SignOutput/tr4-${{ matrix.job.variant }}-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
           if-no-files-found: error
 
+      - name: Número de compilación TR4
+        if: env.UPLOAD_ARTIFACT == 'true' && env.TR4_COMPILACION != ''
+        shell: bash
+        run: echo "$TR4_COMPILACION" > "./SignOutput/tr4-${{ matrix.job.variant }}-compilacion.txt"
+
       - name: Publish Release
         uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
         if: env.UPLOAD_ARTIFACT == 'true' && env.PUBLISH_UPDATE_METADATA != 'true'
@@ -507,4 +512,5 @@ jobs:
           files: |
             ./SignOutput/tr4-*.msi
             ./SignOutput/tr4-*.exe
+            ./SignOutput/tr4-*-compilacion.txt
 

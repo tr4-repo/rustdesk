@@ -80,6 +80,18 @@ win = win.replace(msi,
     '          if (Test-Path ../../rustdesk/rustdesk.exe) { Rename-Item ../../rustdesk/rustdesk.exe "$env:TR4_APP_NAME.exe" }\n'
     '          python preprocess.py --arp -d ../../rustdesk --app-name "$env:TR4_APP_NAME" -m "$env:TR4_EMPRESA"\n')
 
+# Número de compilación junto al .exe en el Release: tr4-actualizacion.yml lo usa al firmar los datos
+# de actualización automática (aplicar_marca.py deja TR4_COMPILACION en el entorno del job).
+publicar = "      - name: Publish Release\n"
+archivos = "            ./SignOutput/tr4-*.msi\n            ./SignOutput/tr4-*.exe\n"
+assert win.count(publicar) == 1 and win.count(archivos) == 1, "Cambió el paso Publish Release"
+win = win.replace(publicar, """      - name: Número de compilación TR4
+        if: env.UPLOAD_ARTIFACT == 'true' && env.TR4_COMPILACION != ''
+        shell: bash
+        run: echo "$TR4_COMPILACION" > "./SignOutput/tr4-${{ matrix.job.variant }}-compilacion.txt"
+
+""" + publicar).replace(archivos, archivos + "            ./SignOutput/tr4-*-compilacion.txt\n")
+
 for marca in ("target: aarch64-pc-windows-msvc", "windows-11-arm,", "Build pre-built MSI template"):
     assert marca not in win + topmost, f"Quedó sin quitar: {marca}"
 

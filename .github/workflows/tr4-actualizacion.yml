@@ -1,0 +1,51 @@
+# Publica la actualización automática para los equipos con TR4 instalado en Windows.
+#
+# Toma el .exe que ya está en el Release "tr4" (el de la última compilación, o el que se volvió a
+# subir firmado con el certificado), firma sus datos con la clave de TR4 y sube
+# tr4-<variante>-update.json y .sig. Desde ese momento los equipos instalados se actualizan solos en
+# su próxima revisión (una vez al día, o 30 s después de reiniciar el servicio) si nadie está
+# conectado. Ejecutarlo solo después de probar la compilación.
+#
+# Si después se reemplaza el .exe del Release (por ejemplo, firmado), hay que volver a ejecutarlo:
+# los datos incluyen el sha256 del .exe y los equipos rechazan uno distinto.
+name: TR4 - Publicar actualización
+
+on:
+  workflow_dispatch:
+    inputs:
+      variante:
+        type: choice
+        options: [ambas, soporte, cliente]
+        default: ambas
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Firmar y subir los datos de actualización
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TR4_UPDATE_ED25519_SEED: ${{ secrets.TR4_UPDATE_ED25519_SEED }}
+          VARIANTE: ${{ inputs.variante }}
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/firma
+          /tmp/firma/bin/pip install --quiet cryptography
+          for v in soporte cliente; do
+            if [ "$VARIANTE" != ambas ] && [ "$VARIANTE" != "$v" ]; then continue; fi
+            rm -rf descarga && mkdir descarga
+            gh release download tr4 --repo "$GITHUB_REPOSITORY" --dir descarga \
+              --pattern "tr4-$v-*.exe" --pattern "tr4-$v-compilacion.txt"
+            exes=(descarga/tr4-$v-*.exe)
+            if [ ${#exes[@]} -ne 1 ]; then echo "Se esperaba un solo .exe de $v: ${exes[*]}"; exit 1; fi
+            /tmp/firma/bin/python tr4/herramientas/firmar_actualizacion.py --variante "$v" \
+              --exe "${exes[0]}" --compilacion "$(tr -d '[:space:]' < "descarga/tr4-$v-compilacion.txt")" --salida salida
+            gh release upload tr4 --repo "$GITHUB_REPOSITORY" --clobber \
+              "salida/tr4-$v-update.json" "salida/tr4-$v-update.json.sig"
+          done

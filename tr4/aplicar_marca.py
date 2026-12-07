@@ -8,10 +8,13 @@ Uso:  python tr4/aplicar_marca.py [soporte|cliente|android]
   cliente  ventana compacta "solo recibir conexiones" para equipos de clientes
   android  APK de Android, cliente completo (como "soporte") con nombre, identificador e iconos propios
 """
+import base64
+import datetime
 import os
 import pathlib
 import re
 import shutil
+import subprocess
 import sys
 
 # Dominio (registro A en Cloudflare, "Solo DNS") -> 167.114.118.180.
@@ -200,6 +203,67 @@ if variante == "cliente":
              re.escape('<Shortcut Id="App.Desktop.Shortcut" Name="!(loc.SC_Client)"'),
              f'<Shortcut Id="App.Desktop.Shortcut" Name="{ACCESO_DIRECTO}"',
              "acceso directo del escritorio (msi)")
+
+# Actualización automática de los equipos con TR4 instalado en Windows (ver LEEME.md). El servicio
+# revisa una vez al día el Release "tr4" del fork y, si hay una compilación más nueva firmada con
+# la clave de TR4 y nadie está conectado, la descarga, comprueba su sha256 y la instala. Las
+# versiones oficiales de RustDesk ya no se aceptan (su clave se reemplaza por la de TR4).
+# Mientras no exista la clave pública, se compila como antes, sin actualización automática.
+clave_actualizacion = raiz / "tr4/actualizacion/clave-publica.txt"
+if variante in ("soporte", "cliente") and not clave_actualizacion.exists():
+    print("AVISO: falta tr4/actualizacion/clave-publica.txt; se compila sin actualización automática")
+elif variante in ("soporte", "cliente"):
+    publica = base64.b64decode(clave_actualizacion.read_text(encoding="ascii").strip(), validate=True)
+    if len(publica) != 32:
+        raise SystemExit("clave-publica.txt debe ser una clave ed25519 de 32 bytes en base64")
+    # Número de compilación: fecha UTC del commit compilado (siempre crece con cada commit nuevo)
+    momento = subprocess.run(["git", "log", "-1", "--format=%ct"], cwd=raiz, check=True,
+                             capture_output=True, text=True).stdout.strip()
+    compilacion = datetime.datetime.fromtimestamp(int(momento), datetime.timezone.utc).strftime("%Y%m%d%H%M%S")
+    modulo = (raiz / "tr4/actualizacion/tr4_actualizacion.rs").read_text(encoding="utf-8")
+    modulo = modulo.replace("__TR4_COMPILACION__", compilacion).replace("__TR4_METADATOS__", f"tr4-{variante}-update.json")
+    (raiz / "src/tr4_actualizacion.rs").write_text(modulo, encoding="utf-8")
+    print(f"src/tr4_actualizacion.rs -> compilación {compilacion}")
+    actualizador = '#[cfg(not(any(target_os = "android", target_os = "ios")))]\nmod updater;\n'
+    parchear("src/lib.rs", re.escape(actualizador),
+             actualizador + actualizador.replace("mod updater;", "mod tr4_actualizacion;"),
+             "módulo de actualización TR4")
+    parchear("src/updater.rs",
+             re.escape("    if !(manually || config::Config::get_bool_option(keys::OPTION_ALLOW_AUTO_UPDATE)) {\n"
+                       "        return Ok(());\n"
+                       "    }\n"
+                       "    do_check_software_update()?;\n"),
+             "    let _ = manually;\n"
+             "    crate::tr4_actualizacion::buscar_version_nueva()?;\n",
+             "buscar versiones en el Release tr4 (siempre activo)")
+    firma_fn = ("pub(super) fn verified_update_artifact_from_release_page_url(\n"
+                "    update_url: &str,\n"
+                "    query: &UpdateArtifactQuery<'_>,\n"
+                ") -> ResultType<VerifiedUpdateArtifact> {\n")
+    parchear("src/updater/artifact.rs", re.escape(firma_fn),
+             "#[allow(unreachable_code)]\n" + firma_fn
+             + "    return crate::tr4_actualizacion::artefacto_verificado(query);\n",
+             "datos de actualización firmados por TR4")
+    parchear("src/updater/artifact.rs", re.escape('    if owner != "rustdesk"\n'),
+             '    if owner != "tr4-repo"\n', "descargar solo del fork tr4-repo")
+    bytes_clave = ", ".join(str(b) for b in publica)
+    parchear("src/update_metadata.rs",
+             r'const TRUSTED_UPDATE_KEYS: &\[TrustedUpdateKey\] = &\[TrustedUpdateKey \{.*?\n\}\];',
+             "const TRUSTED_UPDATE_KEYS: &[TrustedUpdateKey] = &[TrustedUpdateKey {\n"
+             '    key_id: "tr4-ed25519-1",\n'
+             "    algorithm: SIGNATURE_ALGORITHM,\n"
+             f"    public_key: [{bytes_clave}],\n"
+             "}];",
+             "solo se acepta la clave de TR4", flags=re.S)
+    # La casilla "Actualización automática" no podría apagarse (guarda "" al desmarcar) y aquí
+    # siempre está activa: se oculta. Para frenar una versión basta con no publicarla.
+    parchear("flutter/lib/desktop/pages/desktop_setting_page.dart",
+             re.escape("      if (showAutoUpdate)\n"),
+             "      if (false && showAutoUpdate)\n",
+             "ocultar la casilla de actualización automática")
+    if os.environ.get("GITHUB_ENV"):
+        with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+            env.write(f"TR4_COMPILACION={compilacion}\n")
 
 if variante == "android":
     app = "flutter/android/app"
